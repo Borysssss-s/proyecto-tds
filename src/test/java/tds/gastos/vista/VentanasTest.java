@@ -2,6 +2,7 @@ package tds.gastos.vista;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -82,6 +83,8 @@ class VentanasTest {
         assertEquals(2, consulta.getFilasTabla().size());
         assertEquals("cine", consulta.getFilasTabla().get(0).getDescripcion(), "el más reciente primero");
         assertEquals(2, consulta.getSectoresGraficaCircular());
+        assertTrue(consulta.getTituloCalendario().startsWith("Agosto 2026"), "el calendario abre en el mes más reciente");
+        assertTrue(consulta.getTituloCalendario().endsWith("30.00 €"));
     }
 
     @Test

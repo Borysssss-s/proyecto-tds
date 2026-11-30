@@ -2,8 +2,10 @@ package tds.gastos.vista;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -29,6 +31,11 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Insets;
 import tds.gastos.Configuracion;
 import tds.gastos.dominio.Categoria;
 import tds.gastos.dominio.FiltroGastos;
@@ -36,10 +43,10 @@ import tds.gastos.dominio.Gasto;
 import tds.gastos.negocio.controladores.ControladorGastos;
 
 /**
- * Pestaña de consulta: filtros, tabla y gráficas (HU-07 a HU-14).
+ * Pestaña de consulta: filtros, tabla, gráficas y calendario (HU-07 a HU-14).
  *
  * La vista no calcula nada: arma el filtro con {@link FiltroGastos} y le pide los datos al
- * controlador. El mismo filtro se aplica a la tabla y a las dos gráficas.
+ * controlador. El mismo filtro se aplica a la tabla, a las dos gráficas y al calendario.
  */
 public class ConsultaController {
 
@@ -74,9 +81,15 @@ public class ConsultaController {
     private BarChart<String, Number> graficaBarras;
     @FXML
     private PieChart graficaCircular;
+    @FXML
+    private Label tituloMes;
+    @FXML
+    private GridPane calendario;
 
     private ControladorGastos controlador;
     private Predicate<Gasto> filtroActual = FiltroGastos.todos();
+    /** Mes que enseña el calendario; null para que salte al mes del gasto más reciente. */
+    private YearMonth mesCalendario;
 
     @FXML
     private void initialize() {
@@ -93,6 +106,12 @@ public class ConsultaController {
         colCategoria.setCellValueFactory(c -> texto(c.getValue().getCategoria().getNombre()));
         colImporte.setCellValueFactory(c -> texto(c.getValue().getImporte() + " €"));
         tabla.setPlaceholder(new Label("Todavía no hay gastos."));
+
+        for (int i = 0; i < 7; i++) {
+            ColumnConstraints columna = new ColumnConstraints();
+            columna.setPercentWidth(100.0 / 7);
+            calendario.getColumnConstraints().add(columna);
+        }
 
         refrescar();
     }
@@ -131,6 +150,7 @@ public class ConsultaController {
         }
 
         filtroActual = FiltroGastos.combinar(filtros); // HU-14: todos a la vez
+        mesCalendario = null;
         mostrar();
     }
 
@@ -142,7 +162,20 @@ public class ConsultaController {
         hasta.setValue(null);
         error.setText("");
         filtroActual = FiltroGastos.todos();
+        mesCalendario = null;
         mostrar();
+    }
+
+    @FXML
+    private void mesAnterior() {
+        mesCalendario = mesCalendario.minusMonths(1);
+        pintarCalendario();
+    }
+
+    @FXML
+    private void mesSiguiente() {
+        mesCalendario = mesCalendario.plusMonths(1);
+        pintarCalendario();
     }
 
     private void mostrar() {
@@ -163,6 +196,52 @@ public class ConsultaController {
                 .map(e -> new PieChart.Data(e.getKey().getNombre() + " (" + porcentaje(e.getValue(), suma) + " %)",
                         e.getValue().doubleValue()))
                 .toList());
+
+        if (mesCalendario == null) {
+            // Al abrir o al cambiar el filtro, el calendario va al mes del gasto más reciente
+            mesCalendario = gastos.isEmpty() ? YearMonth.now() : YearMonth.from(gastos.get(0).getFecha());
+        }
+        pintarCalendario();
+    }
+
+    /** HU-10: una casilla por día del mes, de lunes a domingo, con cada gasto, su descripción e importe. */
+    private void pintarCalendario() {
+        Map<LocalDate, List<Gasto>> porDia = controlador.getGastosPorDia(filtroActual, mesCalendario);
+        BigDecimal totalMes = porDia.values().stream().flatMap(List::stream)
+                .map(Gasto::getImporte).reduce(BigDecimal.ZERO, BigDecimal::add);
+        String mes = mesCalendario.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, ES);
+        tituloMes.setText(mes.substring(0, 1).toUpperCase(ES) + mes.substring(1) + " " + mesCalendario.getYear()
+                + "   ·   " + totalMes + " €");
+
+        calendario.getChildren().clear();
+        for (DayOfWeek dia : DayOfWeek.values()) {
+            Label cabecera = new Label(dia.getDisplayName(TextStyle.FULL_STANDALONE, ES));
+            cabecera.setStyle("-fx-font-weight: bold;");
+            calendario.add(cabecera, dia.getValue() - 1, 0);
+        }
+
+        int hueco = mesCalendario.atDay(1).getDayOfWeek().getValue() - 1; // días antes del 1 en la primera fila
+        for (int d = 1; d <= mesCalendario.lengthOfMonth(); d++) {
+            List<Gasto> delDia = porDia.getOrDefault(mesCalendario.atDay(d), List.of());
+            VBox casilla = new VBox(2);
+            casilla.setMinHeight(80);
+            casilla.setPadding(new Insets(4));
+            casilla.setStyle("-fx-border-color: #d0d0d0; -fx-background-color: "
+                    + (delDia.isEmpty() ? "white;" : "#fff4e5;"));
+            Label numero = new Label(String.valueOf(d));
+            numero.setStyle("-fx-font-weight: bold;");
+            casilla.getChildren().add(numero);
+            for (Gasto g : delDia) {
+                String descripcion = g.getDescripcion().isBlank() ? g.getCategoria().getNombre() : g.getDescripcion();
+                Label linea = new Label(descripcion + "  " + g.getImporte() + " €");
+                linea.setStyle("-fx-font-size: 11;");
+                linea.setWrapText(true);
+                linea.setTooltip(new Tooltip(g.getCategoria().getNombre() + ": " + descripcion + ", " + g.getImporte() + " €"));
+                casilla.getChildren().add(linea);
+            }
+            int posicion = hueco + d - 1;
+            calendario.add(casilla, posicion % 7, 1 + posicion / 7);
+        }
     }
 
     private static BigDecimal porcentaje(BigDecimal parte, BigDecimal todo) {
@@ -196,5 +275,9 @@ public class ConsultaController {
 
     int getSectoresGraficaCircular() {
         return graficaCircular.getData().size();
+    }
+
+    String getTituloCalendario() {
+        return tituloMes.getText();
     }
 }

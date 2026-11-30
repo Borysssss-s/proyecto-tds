@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 
@@ -76,6 +77,23 @@ class ControladorB2Test {
 
         assertEquals(new BigDecimal("5.00"), porCategoria.get(comida));
         assertEquals(new BigDecimal("6.00"), porCategoria.get(juegos));
+    }
+
+    @Test
+    void elCalendarioAgrupaLosGastosDelMesPorDia() {
+        registrar("5", LocalDate.of(2026, 7, 1), comida);
+        registrar("7", LocalDate.of(2026, 8, 1), comida);
+        registrar("6", LocalDate.of(2026, 7, 15), juegos);
+        registrar("3", LocalDate.of(2026, 7, 15), comida);
+
+        var julio = controlador.getGastosPorDia(FiltroGastos.todos(), YearMonth.of(2026, 7));
+
+        assertEquals(List.of(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 15)), List.copyOf(julio.keySet()));
+        assertEquals(2, julio.get(LocalDate.of(2026, 7, 15)).size());
+
+        var soloJuegos = controlador.getGastosPorDia(FiltroGastos.porCategorias(Set.of(juegos)), YearMonth.of(2026, 7));
+        assertEquals(1, soloJuegos.get(LocalDate.of(2026, 7, 15)).size(), "respeta el filtro");
+        assertTrue(controlador.getGastosPorDia(FiltroGastos.todos(), YearMonth.of(2026, 9)).isEmpty());
     }
 
     @Test

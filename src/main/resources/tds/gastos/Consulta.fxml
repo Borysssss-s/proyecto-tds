@@ -9,6 +9,8 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -62,6 +64,26 @@
          </Tab>
          <Tab text="Circular">
             <PieChart fx:id="graficaCircular" animated="false" title="Reparto del gasto por categoría" />
+         </Tab>
+         <Tab text="Calendario">
+            <!-- HU-10: vista de mes hecha a mano; las casillas las pinta ConsultaController -->
+            <BorderPane>
+               <top>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <padding><Insets top="10.0" right="10.0" bottom="6.0" left="10.0" /></padding>
+                     <Button onAction="#mesAnterior" text="&lt; Anterior" />
+                     <Label fx:id="tituloMes" style="-fx-font-size: 16; -fx-font-weight: bold;" />
+                     <Button onAction="#mesSiguiente" text="Siguiente &gt;" />
+                  </HBox>
+               </top>
+               <center>
+                  <ScrollPane fitToWidth="true">
+                     <GridPane fx:id="calendario" hgap="3.0" vgap="3.0">
+                        <padding><Insets top="0.0" right="10.0" bottom="10.0" left="10.0" /></padding>
+                     </GridPane>
+                  </ScrollPane>
+               </center>
+            </BorderPane>
          </Tab>
       </TabPane>
    </center>

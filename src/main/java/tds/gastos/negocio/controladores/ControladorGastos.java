@@ -1,12 +1,17 @@
 package tds.gastos.negocio.controladores;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import tds.gastos.dominio.Alerta;
@@ -61,6 +66,16 @@ public class ControladorGastos {
     /** Datos de las gráficas de barras y circular (HU-08 y HU-09). */
     public Map<Categoria, BigDecimal> getTotalPorCategoria(Predicate<Gasto> filtro) {
         return ResumenGastos.totalPorCategoria(getGastos(filtro));
+    }
+
+    /**
+     * Gastos de un mes agrupados por día, para el calendario (HU-10). Solo salen los días con gastos.
+     * Respeta el mismo filtro que la tabla y las gráficas.
+     */
+    public SortedMap<LocalDate, List<Gasto>> getGastosPorDia(Predicate<Gasto> filtro, YearMonth mes) {
+        return getGastos(filtro).stream()
+                .filter(g -> YearMonth.from(g.getFecha()).equals(mes))
+                .collect(Collectors.groupingBy(Gasto::getFecha, TreeMap::new, Collectors.toList()));
     }
 
     /**
