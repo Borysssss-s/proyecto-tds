@@ -30,6 +30,9 @@ public class ControladorGastos {
 					  .thenComparing(Gasto::getId)
 					  .reversed();
 	
+	/* Total de una lista vacía: 0.00, con los mismos dos decimales que los importes. */
+	private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2);
+	
 	private final GastoRepository repositorioGastos;
 	private final CategoriaRepository repositorioCategorias;
 	
@@ -95,6 +98,17 @@ public class ControladorGastos {
 											.filter(filtro)
 											.sorted(MAS_RECIENTES_PRIMERO)
 											.toList();
+	}
+	
+	/*
+	 *  Suma los importes de los gastos de la lista (el total de HU-07), que puede venir ya filtrada.
+	 *  Una lista vacía suma 0.00. Precondición: gastos no es null.
+	 */
+	public BigDecimal getTotal(List<Gasto> gastos) {
+		checkNotNull(gastos, "gastos");
+		return gastos.stream()
+					 .map(Gasto::getImporte)
+					 .reduce(CERO, BigDecimal::add);
 	}
 	
 	/* HU-04. Si el nombre está vacío o ya existe una categoría igual, lanza DatoInvalidoException. */
