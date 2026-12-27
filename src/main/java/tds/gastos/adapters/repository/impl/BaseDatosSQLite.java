@@ -18,7 +18,7 @@ import tds.gastos.adapters.repository.exceptions.ErrorPersistenciaException;
  */
 public class BaseDatosSQLite {
 	
-	/* Una opearción contra la base de datos. ejecutar se encarga de abrir y cerrar la conexión. */
+	/* Una operación contra la base de datos. ejecutar se encarga de abrir y cerrar la conexión. */
 	@FunctionalInterface
 	interface Operacion<T> {
 		T ejecutar(Connection conexion) throws SQLException;
@@ -76,7 +76,7 @@ public class BaseDatosSQLite {
 	}
 	
 	/* 
-	 *  Estos dos ajustes solo valen para la conexión que se abre, asó que hay que repetirlos en cada una:
+	 *  Estos dos ajustes solo valen para la conexión que se abre, así que hay que repetirlos en cada una:
 	 *  - foreign_keys: SQLite no comprueba las claves foráneas si no se activa.
 	 *  - busy_timeout: Si otro proceso tiene la base de datos bloqueada, espera hasta 5 s en vez de fallar
 	 *  enseguida.
