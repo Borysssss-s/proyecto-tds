@@ -47,12 +47,7 @@ public class AlertaRepositorySQLiteImpl implements AlertaRepository {
                 sentencia.setString(2, alerta.getPeriodo().getNombre());
                 sentencia.setString(3, alerta.getCategoria().map(Categoria::getClave).orElse(null));
                 sentencia.executeUpdate();
-                try (ResultSet claves = sentencia.getGeneratedKeys()) {
-                    if (!claves.next()) {
-                        throw new SQLException("La base de datos no ha devuelto el id de la alerta");
-                    }
-                    return claves.getLong(1);
-                }
+                return BaseDatosSQLite.leerIdGenerado(sentencia);
             }
         });
         alerta.setId(id);

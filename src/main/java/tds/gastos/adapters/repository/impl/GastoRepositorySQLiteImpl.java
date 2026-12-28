@@ -59,13 +59,7 @@ public class GastoRepositorySQLiteImpl implements GastoRepository {
 			try (PreparedStatement sentencia = conexion.prepareStatement(INSERTAR, Statement.RETURN_GENERATED_KEYS)) {
 				rellenarDatos(sentencia, gasto);
 				sentencia.executeUpdate();
-				try (ResultSet claves = sentencia.getGeneratedKeys()) {
-					if (!claves.next()) {
-						throw new SQLException("La base de datos no ha devuelto el id del gasto");
-					}
-					
-					return gasto.conId(claves.getLong(1));
-				}
+				return gasto.conId(BaseDatosSQLite.leerIdGenerado(sentencia));
 			}
 			
 		});

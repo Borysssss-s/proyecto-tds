@@ -17,11 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import tds.gastos.adapters.repository.impl.AlertaRepositorySQLiteImpl;
-import tds.gastos.adapters.repository.impl.BaseDatosSQLite;
-import tds.gastos.adapters.repository.impl.CategoriaRepositorySQLiteImpl;
-import tds.gastos.adapters.repository.impl.GastoRepositorySQLiteImpl;
-import tds.gastos.adapters.repository.impl.NotificacionRepositorySQLiteImpl;
+import tds.gastos.Configuracion;
+import tds.gastos.ConfiguracionSQLiteImpl;
 import tds.gastos.negocio.modelo.Alerta;
 import tds.gastos.negocio.modelo.Categoria;
 import tds.gastos.negocio.modelo.DatoInvalidoException;
@@ -31,8 +28,8 @@ import tds.gastos.negocio.modelo.Notificacion;
 import tds.gastos.negocio.modelo.PeriodoMensual;
 import tds.gastos.negocio.modelo.PeriodoSemanal;
 
-/** Las historias de B2 de punta a punta: controlador, dominio y SQLite. */
-class ControladorB2Test {
+/** La consulta y las alertas (HU-07 a HU-18) de punta a punta: controlador, dominio y SQLite. */
+class ConsultaYAlertasTest {
 
     @TempDir
     Path carpeta;
@@ -41,20 +38,21 @@ class ControladorB2Test {
     private final Categoria juegos = new Categoria("Videojuegos");
 
     private ControladorGastos controlador;
+    private ControladorAlertas alertas;
 
     @BeforeEach
     void preparar() {
-        BaseDatosSQLite bd = new BaseDatosSQLite(carpeta.resolve("prueba.db"));
-        controlador = new ControladorGastos(new GastoRepositorySQLiteImpl(bd), new CategoriaRepositorySQLiteImpl(bd),
-                new AlertaRepositorySQLiteImpl(bd), new NotificacionRepositorySQLiteImpl(bd));
+        Configuracion configuracion = new ConfiguracionSQLiteImpl(carpeta.resolve("prueba.db"));
+        controlador = configuracion.getControladorGastos();
+        alertas = configuracion.getControladorAlertas();
         controlador.crearCategoria("Videojuegos");
     }
 
     /** Registra un gasto y devuelve los avisos nuevos que han quedado en el historial. */
     private List<Notificacion> registrar(String importe, LocalDate fecha, Categoria categoria) {
-        int antes = controlador.getNotificaciones().size();
+        int antes = alertas.getNotificaciones().size();
         controlador.registrarGasto(new BigDecimal(importe), fecha, categoria, "");
-        List<Notificacion> despues = controlador.getNotificaciones();
+        List<Notificacion> despues = alertas.getNotificaciones();
         return despues.subList(0, despues.size() - antes);
     }
 
@@ -112,23 +110,23 @@ class ControladorB2Test {
 
     @Test
     void ejemploDeHU16_mensualDe100Con90YUnGastoDe20() {
-        controlador.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
+        alertas.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
         LocalDate dia = LocalDate.of(2026, 12, 3);
 
         assertTrue(registrar("90", dia, comida).isEmpty());
         List<Notificacion> avisos = registrar("20", dia.plusDays(1), comida);
 
         assertEquals(1, avisos.size());
-        assertTrue(avisos.get(0).getMensaje().contains("110.00"));
+        assertTrue(avisos.get(0).getMensaje().contains("110,00"));
         assertTrue(registrar("5", dia.plusDays(2), comida).isEmpty(), "no se repite en el mismo mes");
-        assertEquals(1, controlador.getNotificaciones().size(), "queda en el historial");
-        assertEquals(1, controlador.getNumeroNoLeidas());
+        assertEquals(1, alertas.getNotificaciones().size(), "queda en el historial");
+        assertEquals(1, alertas.getNumeroNoLeidas());
     }
 
     @Test
     void cadaAlertaAvisaPorSuCuenta() {
-        controlador.crearAlerta(new BigDecimal("50"), new PeriodoSemanal(), null);
-        controlador.crearAlerta(new BigDecimal("30"), new PeriodoMensual(), juegos);
+        alertas.crearAlerta(new BigDecimal("50"), new PeriodoSemanal(), null);
+        alertas.crearAlerta(new BigDecimal("30"), new PeriodoMensual(), juegos);
 
         List<Notificacion> avisos = registrar("60", LocalDate.of(2026, 12, 2), juegos);
 
@@ -137,47 +135,67 @@ class ControladorB2Test {
 
     @Test
     void alBorrarLaAlertaDejaDeAvisarPeroElHistorialSigue() {
-        Alerta alerta = controlador.crearAlerta(new BigDecimal("10"), new PeriodoSemanal(), null);
+        Alerta alerta = alertas.crearAlerta(new BigDecimal("10"), new PeriodoSemanal(), null);
         registrar("20", LocalDate.of(2026, 12, 1), comida);
 
-        controlador.borrarAlerta(alerta);
+        alertas.borrarAlerta(alerta);
 
-        assertTrue(controlador.getAlertas().isEmpty());
+        assertTrue(alertas.getAlertas().isEmpty());
         assertTrue(registrar("20", LocalDate.of(2026, 12, 8), comida).isEmpty(), "otra semana, pero ya no hay alerta");
-        assertEquals(1, controlador.getNotificaciones().size());
+        assertEquals(1, alertas.getNotificaciones().size());
     }
 
     @Test
     void abrirUnaNotificacionLaMarcaComoLeida() {
-        controlador.crearAlerta(new BigDecimal("10"), new PeriodoSemanal(), null);
+        alertas.crearAlerta(new BigDecimal("10"), new PeriodoSemanal(), null);
         registrar("20", LocalDate.of(2026, 12, 1), comida);
-        Notificacion n = controlador.getNotificaciones().get(0);
+        Notificacion n = alertas.getNotificaciones().get(0);
 
-        controlador.marcarLeida(n);
+        alertas.marcarLeida(n);
 
-        assertTrue(controlador.getNotificaciones().get(0).isLeida());
-        assertEquals(0, controlador.getNumeroNoLeidas());
+        assertTrue(alertas.getNotificaciones().get(0).isLeida());
+        assertEquals(0, alertas.getNumeroNoLeidas());
     }
 
     @Test
     void elGastoNuevoNoSeCuentaDosVecesAlLeerloDeLaBaseDeDatos() {
-        controlador.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
+        alertas.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
 
         // 60 no supera 100. Si se sumara también la copia leída de SQLite, serían 120 y avisaría
         assertTrue(registrar("60", LocalDate.of(2026, 12, 3), comida).isEmpty());
     }
 
+    private int avisosAlModificar(Gasto gasto, String importe, LocalDate fecha, Categoria categoria) {
+        int antes = alertas.getNotificaciones().size();
+        controlador.modificarGasto(gasto.getId(), new BigDecimal(importe), fecha, categoria, "");
+        return alertas.getNotificaciones().size() - antes;
+    }
+
+    @Test
+    void modificarUnGastoAvisaSoloSiConEsoSeSuperaElLimite() {
+        alertas.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), comida);
+        LocalDate dia = LocalDate.of(2026, 12, 3);
+        registrar("60", dia, comida);
+        Gasto otro = controlador.registrarGasto(new BigDecimal("10"), dia, comida, "");
+
+        assertEquals(0, avisosAlModificar(otro, "40", dia, comida), "100 justos no superan el límite");
+        assertEquals(1, avisosAlModificar(otro, "50", dia, comida), "110 sí");
+        assertEquals(0, avisosAlModificar(otro, "70", dia, comida), "ya estaba superado");
+        assertEquals(0, avisosAlModificar(otro, "70", dia, juegos), "ya no es de la categoría vigilada");
+        assertEquals(1, avisosAlModificar(otro, "70", dia, comida), "vuelve a serlo y se supera otra vez");
+    }
+
     @Test
     void unaAlertaDeUnaCategoriaQueNoExisteNoSeGuarda() {
         assertThrows(DatoInvalidoException.class,
-                () -> controlador.crearAlerta(BigDecimal.TEN, new PeriodoMensual(), new Categoria("Inventada")));
-        assertTrue(controlador.getAlertas().isEmpty());
+                () -> alertas.crearAlerta(BigDecimal.TEN, new PeriodoMensual(), new Categoria("Inventada")));
+        assertTrue(alertas.getAlertas().isEmpty());
     }
 
     @Test
     void unLimiteNoPositivoNoSeGuarda() {
-        assertThrows(IllegalArgumentException.class,
-                () -> controlador.crearAlerta(new BigDecimal("-5"), new PeriodoMensual(), null));
-        assertFalse(controlador.getAlertas().iterator().hasNext());
+        assertThrows(DatoInvalidoException.class,
+                () -> alertas.crearAlerta(new BigDecimal("-5"), new PeriodoMensual(), null));
+        assertFalse(alertas.getAlertas().iterator().hasNext());
     }
 }

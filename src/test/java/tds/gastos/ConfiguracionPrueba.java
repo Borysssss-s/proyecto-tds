@@ -1,22 +1,16 @@
 package tds.gastos;
 
-import tds.gastos.negocio.controladores.ControladorGastos;
+import java.nio.file.Path;
 
-/** Configuración para las pruebas de las ventanas: usa el controlador que le pase la prueba. */
-public class ConfiguracionPrueba extends Configuracion {
+/** Configuración para las pruebas de las ventanas: la real, pero con la base de datos que diga la prueba. */
+public final class ConfiguracionPrueba {
 
-    private final ControladorGastos controlador;
-
-    private ConfiguracionPrueba(ControladorGastos controlador) {
-        this.controlador = controlador;
+    private ConfiguracionPrueba() {
     }
 
-    public static void instalar(ControladorGastos controlador) {
-        Configuracion.setInstancia(new ConfiguracionPrueba(controlador));
-    }
-
-    @Override
-    public ControladorGastos getControladorGastos() {
-        return controlador;
+    public static Configuracion instalar(Path fichero) {
+        Configuracion configuracion = new ConfiguracionSQLiteImpl(fichero);
+        Configuracion.setInstancia(configuracion);
+        return configuracion;
     }
 }

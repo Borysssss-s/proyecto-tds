@@ -57,7 +57,7 @@ class AlertaTest {
 
         assertTrue(aviso.isPresent());
         assertTrue(aviso.get().getMensaje().contains("Videojuegos"));
-        assertTrue(aviso.get().getMensaje().contains("120.00"));
+        assertTrue(aviso.get().getMensaje().contains("120,00"));
         assertFalse(aviso.get().isLeida());
     }
 
@@ -76,7 +76,7 @@ class AlertaTest {
 
     @Test
     void elLimiteDebeSerPositivo() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DatoInvalidoException.class,
                 () -> new Alerta(BigDecimal.ZERO, new PeriodoMensual(), null));
     }
 }

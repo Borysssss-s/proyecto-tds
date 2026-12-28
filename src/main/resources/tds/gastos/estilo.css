@@ -1,0 +1,55 @@
+/* Aspecto común de todas las ventanas y diálogos */
+
+.root {
+    -fx-font-size: 13px;
+    -fx-base: #f1f3f6;
+    -fx-background: #f7f8fa;
+    -fx-accent: #1f6f8b;
+    -fx-default-button: #1f6f8b;
+    -fx-focus-color: #1f6f8b;
+    -fx-faint-focus-color: #1f6f8b22;
+}
+
+/* Textos */
+.titulo { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #1c3d4a; }
+.etiqueta { -fx-font-weight: bold; -fx-text-fill: #37474f; }
+.total { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1c3d4a; }
+.ayuda { -fx-text-fill: #5f6b73; }
+.error { -fx-text-fill: #b00020; }
+
+/* Bloques */
+.panel {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: #d9dee3;
+    -fx-border-radius: 6;
+    -fx-padding: 14;
+}
+
+/* Botones: el principal de cada pantalla, y los que borran */
+.button.principal { -fx-background-color: #1f6f8b; -fx-text-fill: white; -fx-font-weight: bold; }
+.button.principal:hover { -fx-background-color: #185a71; }
+.button.principal:focused { -fx-border-color: #1c3d4a; -fx-border-radius: 3; }
+.button.peligro { -fx-text-fill: #b00020; }
+
+/* Campo que tiene un dato incorrecto (HU-01) */
+.campo-erroneo, .campo-erroneo > .text-field {
+    -fx-border-color: #b00020;
+    -fx-border-radius: 3;
+}
+
+/* Pestañas de la ventana principal */
+.tab-pane.principal > .tab-header-area > .headers-region > .tab { -fx-padding: 5 14 5 14; }
+.tab-pane.principal > .tab-header-area > .headers-region > .tab:selected .tab-label { -fx-font-weight: bold; }
+
+/* Tablas y gráficas */
+.table-view .importe { -fx-alignment: center-right; }
+.default-color0.chart-bar { -fx-bar-fill: #1f6f8b; }
+
+/* Notificación sin leer (HU-17) */
+.list-cell.no-leida { -fx-font-weight: bold; }
+
+/* Calendario (HU-10) */
+.dia { -fx-min-height: 80; -fx-padding: 4; -fx-border-color: #d9dee3; -fx-background-color: white; }
+.dia-con-gastos { -fx-background-color: #e6f1f4; }
+.gasto-del-dia { -fx-font-size: 11px; }
