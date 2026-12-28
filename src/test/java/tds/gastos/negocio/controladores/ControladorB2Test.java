@@ -17,17 +17,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import tds.gastos.dominio.Alerta;
-import tds.gastos.dominio.Categoria;
-import tds.gastos.dominio.FiltroGastos;
-import tds.gastos.dominio.Gasto;
-import tds.gastos.dominio.Notificacion;
-import tds.gastos.dominio.PeriodoMensual;
-import tds.gastos.dominio.PeriodoSemanal;
-import tds.gastos.persistencia.BaseDatos;
-import tds.gastos.persistencia.RepositorioAlertasJDBC;
-import tds.gastos.persistencia.RepositorioGastosMemoria;
-import tds.gastos.persistencia.RepositorioNotificacionesJDBC;
+import tds.gastos.adapters.repository.impl.AlertaRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.BaseDatosSQLite;
+import tds.gastos.adapters.repository.impl.CategoriaRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.GastoRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.NotificacionRepositorySQLiteImpl;
+import tds.gastos.negocio.modelo.Alerta;
+import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.DatoInvalidoException;
+import tds.gastos.negocio.modelo.FiltroGastos;
+import tds.gastos.negocio.modelo.Gasto;
+import tds.gastos.negocio.modelo.Notificacion;
+import tds.gastos.negocio.modelo.PeriodoMensual;
+import tds.gastos.negocio.modelo.PeriodoSemanal;
 
 /** Las historias de B2 de punta a punta: controlador, dominio y SQLite. */
 class ControladorB2Test {
@@ -35,24 +37,25 @@ class ControladorB2Test {
     @TempDir
     Path carpeta;
 
-    private final Categoria comida = Categoria.crear("Alimentación");
-    private final Categoria juegos = Categoria.crear("Videojuegos");
+    private final Categoria comida = new Categoria("Alimentación");
+    private final Categoria juegos = new Categoria("Videojuegos");
 
-    private RepositorioGastosMemoria gastos;
     private ControladorGastos controlador;
 
     @BeforeEach
     void preparar() {
-        BaseDatos bd = new BaseDatos(carpeta.resolve("prueba.db"));
-        gastos = new RepositorioGastosMemoria();
-        controlador = new ControladorGastos(gastos, new RepositorioAlertasJDBC(bd), new RepositorioNotificacionesJDBC(bd));
+        BaseDatosSQLite bd = new BaseDatosSQLite(carpeta.resolve("prueba.db"));
+        controlador = new ControladorGastos(new GastoRepositorySQLiteImpl(bd), new CategoriaRepositorySQLiteImpl(bd),
+                new AlertaRepositorySQLiteImpl(bd), new NotificacionRepositorySQLiteImpl(bd));
+        controlador.crearCategoria("Videojuegos");
     }
 
-    /** Lo que hará el registro de gastos de B1: guardar el gasto y comprobar las alertas. */
+    /** Registra un gasto y devuelve los avisos nuevos que han quedado en el historial. */
     private List<Notificacion> registrar(String importe, LocalDate fecha, Categoria categoria) {
-        Gasto gasto = new Gasto(new BigDecimal(importe), fecha, categoria, "");
-        gastos.guardar(gasto);
-        return controlador.comprobarAlertas(gasto);
+        int antes = controlador.getNotificaciones().size();
+        controlador.registrarGasto(new BigDecimal(importe), fecha, categoria, "");
+        List<Notificacion> despues = controlador.getNotificaciones();
+        return despues.subList(0, despues.size() - antes);
     }
 
     @Test
@@ -64,7 +67,7 @@ class ControladorB2Test {
         List<LocalDate> fechas = controlador.getGastos(FiltroGastos.todos()).stream().map(Gasto::getFecha).toList();
 
         assertEquals(List.of(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 7, 15), LocalDate.of(2026, 7, 1)), fechas);
-        assertEquals(new BigDecimal("18.00"), controlador.getTotal(FiltroGastos.todos()));
+        assertEquals(new BigDecimal("18.00"), controlador.getTotal(controlador.getGastos()));
     }
 
     @Test
@@ -102,7 +105,7 @@ class ControladorB2Test {
 
         List<Categoria> categorias = controlador.getCategorias();
 
-        assertTrue(categorias.containsAll(Categoria.predefinidas()));
+        assertTrue(categorias.containsAll(Categoria.getPredefinidas()));
         assertTrue(categorias.contains(juegos));
         assertEquals(categorias.size(), Set.copyOf(categorias).size(), "sin repetidas");
     }
@@ -154,6 +157,21 @@ class ControladorB2Test {
 
         assertTrue(controlador.getNotificaciones().get(0).isLeida());
         assertEquals(0, controlador.getNumeroNoLeidas());
+    }
+
+    @Test
+    void elGastoNuevoNoSeCuentaDosVecesAlLeerloDeLaBaseDeDatos() {
+        controlador.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
+
+        // 60 no supera 100. Si se sumara también la copia leída de SQLite, serían 120 y avisaría
+        assertTrue(registrar("60", LocalDate.of(2026, 12, 3), comida).isEmpty());
+    }
+
+    @Test
+    void unaAlertaDeUnaCategoriaQueNoExisteNoSeGuarda() {
+        assertThrows(DatoInvalidoException.class,
+                () -> controlador.crearAlerta(BigDecimal.TEN, new PeriodoMensual(), new Categoria("Inventada")));
+        assertTrue(controlador.getAlertas().isEmpty());
     }
 
     @Test

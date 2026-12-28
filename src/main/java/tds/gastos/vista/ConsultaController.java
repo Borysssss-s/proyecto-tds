@@ -37,9 +37,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
 import tds.gastos.Configuracion;
-import tds.gastos.dominio.Categoria;
-import tds.gastos.dominio.FiltroGastos;
-import tds.gastos.dominio.Gasto;
+import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.FiltroGastos;
+import tds.gastos.negocio.modelo.Gasto;
 import tds.gastos.negocio.controladores.ControladorGastos;
 
 /**
@@ -180,7 +180,7 @@ public class ConsultaController {
 
     private void mostrar() {
         List<Gasto> gastos = controlador.getGastos(filtroActual);
-        BigDecimal suma = controlador.getTotal(filtroActual);
+        BigDecimal suma = controlador.getTotal(gastos);
         tabla.getItems().setAll(gastos);
         total.setText("Total: " + suma + " €   (" + gastos.size() + (gastos.size() == 1 ? " gasto)" : " gastos)"));
 

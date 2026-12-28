@@ -21,14 +21,14 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import tds.gastos.App;
 import tds.gastos.ConfiguracionPrueba;
-import tds.gastos.dominio.Categoria;
-import tds.gastos.dominio.Gasto;
-import tds.gastos.dominio.PeriodoMensual;
+import tds.gastos.adapters.repository.impl.AlertaRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.BaseDatosSQLite;
+import tds.gastos.adapters.repository.impl.CategoriaRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.GastoRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.NotificacionRepositorySQLiteImpl;
+import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.PeriodoMensual;
 import tds.gastos.negocio.controladores.ControladorGastos;
-import tds.gastos.persistencia.BaseDatos;
-import tds.gastos.persistencia.RepositorioAlertasJDBC;
-import tds.gastos.persistencia.RepositorioGastosMemoria;
-import tds.gastos.persistencia.RepositorioNotificacionesJDBC;
 
 /**
  * Comprueba que los FXML cargan con sus controladores y muestran los datos.
@@ -50,12 +50,12 @@ class VentanasTest {
 
     @BeforeEach
     void datos() {
-        BaseDatos bd = new BaseDatos(carpeta.resolve("prueba.db"));
-        RepositorioGastosMemoria gastos = new RepositorioGastosMemoria();
-        gastos.guardar(new Gasto(new BigDecimal("12.5"), LocalDate.of(2026, 7, 3), Categoria.crear("Transporte"), "tren"));
-        gastos.guardar(new Gasto(new BigDecimal("30"), LocalDate.of(2026, 8, 20), Categoria.crear("Ocio"), "cine"));
-        ControladorGastos controlador = new ControladorGastos(gastos, new RepositorioAlertasJDBC(bd),
-                new RepositorioNotificacionesJDBC(bd));
+        BaseDatosSQLite bd = new BaseDatosSQLite(carpeta.resolve("prueba.db"));
+        ControladorGastos controlador = new ControladorGastos(new GastoRepositorySQLiteImpl(bd), new CategoriaRepositorySQLiteImpl(bd),
+                new AlertaRepositorySQLiteImpl(bd), new NotificacionRepositorySQLiteImpl(bd));
+        controlador.crearCategoria("Ocio");
+        controlador.registrarGasto(new BigDecimal("12.5"), LocalDate.of(2026, 7, 3), new Categoria("Transporte"), "tren");
+        controlador.registrarGasto(new BigDecimal("30"), LocalDate.of(2026, 8, 20), new Categoria("Ocio"), "cine");
         controlador.crearAlerta(new BigDecimal("100"), new PeriodoMensual(), null);
         ConfiguracionPrueba.instalar(controlador);
     }

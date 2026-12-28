@@ -13,10 +13,10 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 import tds.gastos.Configuracion;
-import tds.gastos.dominio.Alerta;
-import tds.gastos.dominio.Categoria;
-import tds.gastos.dominio.Notificacion;
-import tds.gastos.dominio.PeriodoAlerta;
+import tds.gastos.negocio.modelo.Alerta;
+import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.Notificacion;
+import tds.gastos.negocio.modelo.PeriodoAlerta;
 import tds.gastos.negocio.controladores.ControladorGastos;
 
 /** Pestaña de alertas e historial de notificaciones (HU-15 a HU-18). */
@@ -109,7 +109,7 @@ public class AlertasController {
             return;
         }
         String nombre = comboCategoria.getValue();
-        Categoria categoria = nombre == null || TODAS.equals(nombre) ? null : Categoria.crear(nombre);
+        Categoria categoria = nombre == null || TODAS.equals(nombre) ? null : new Categoria(nombre);
         try {
             controlador.crearAlerta(limite, comboPeriodo.getValue(), categoria);
         } catch (IllegalArgumentException | NullPointerException e) {
