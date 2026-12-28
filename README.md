@@ -14,19 +14,22 @@ Interfaz gráfica en JavaFX y persistencia con JDBC (SQLite).
 ## Cómo ejecutar
 
 Solo hace falta un JDK 21 o superior. No hace falta instalar Maven: el proyecto incluye el Maven Wrapper.
+Los comandos son para Windows; en Linux y macOS se escribe `./mvnw` en lugar de `mvnw.cmd`.
 
-Windows:
+| Qué | Comando |
+|---|---|
+| Abrir la aplicación | `mvnw.cmd javafx:run` |
+| Abrir la línea de comandos | `mvnw.cmd -q compile exec:java` |
+| Pasar las pruebas | `mvnw.cmd test` |
 
-```
-mvnw.cmd javafx:run
-```
-
-Linux / macOS:
-
-```
-./mvnw javafx:run
-```
+La ventana y la línea de comandos usan los mismos datos. Se guardan en `.gestion-gastos/gastos.db`, dentro de la
+carpeta del usuario.
 
 ## Documentación
 
-La documentación del proyecto está en la carpeta [`docs/`](docs/).
+- [Historias de usuario](docs/historias-usuario.md)
+- [Modelo del dominio](docs/modelo-dominio.md): diagrama de clases y decisiones sobre el modelo
+- [Diagrama de interacción](docs/diagrama-interaccion.md) de la HU-16, recibir una notificación
+- [Arquitectura y decisiones de diseño](docs/arquitectura.md)
+- [Patrones de diseño](docs/patrones.md)
+- [Manual de usuario](docs/manual-usuario.md)

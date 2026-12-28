@@ -191,6 +191,8 @@ Los filtros se aplican a todas las vistas de consulta (tabla, gráficas y calend
    registra un gasto de 20 €, entonces se genera una notificación indicando la alerta y el total alcanzado.
 2. **Sin repetir.** Dado que el límite ya se superó en el periodo actual, cuando el usuario registra otro gasto
    en ese mismo periodo, entonces no se genera una notificación nueva para esa alerta.
+3. **Al modificar.** Dado un gasto ya registrado, cuando el usuario lo modifica y con ese cambio se supera el
+   límite, entonces también se genera la notificación.
 
 ### HU-17: Consultar historial de notificaciones (Must, B2)
 - **Como** usuario,
@@ -245,6 +247,8 @@ Los filtros se aplican a todas las vistas de consulta (tabla, gráficas y calend
    30 € pagado por Raquel, entonces el saldo de Raquel es +20 € y el de Luis y María −10 €.
 2. **Reparto por porcentajes.** Dado una cuenta con Raquel 40 %, Luis 30 % y María 30 %, cuando se registra
    un gasto de 30 € pagado por Raquel, entonces el saldo de Raquel es +18 € y el de Luis y María −9 €.
+3. **Pagador inválido.** Dado que el pagador indicado no pertenece a la cuenta, cuando el usuario intenta registrar
+   el gasto, entonces el sistema muestra un error y el gasto no se registra.
 
 ### HU-22: Consultar saldos de una cuenta compartida (Must, B1)
 - **Como** usuario,
@@ -268,7 +272,11 @@ Los filtros se aplican a todas las vistas de consulta (tabla, gráficas y calend
 2. **Categoría desconocida.** Dado que el fichero trae una categoría que no existe, cuando se importa,
    entonces la categoría se crea automáticamente.
 3. **Fichero incorrecto.** Dado un fichero con un formato no soportado o líneas mal formadas, cuando se importa,
-   entonces se muestra un error indicando las líneas problemáticas y no se importa nada a medias.
+   entonces se muestra un error indicando las líneas problemáticas y no se importa nada a medias. La importación
+   va en una transacción JDBC: si algo falla, se hace *rollback*.
+4. **Líneas de cuentas compartidas.** Dado que el fichero trae gastos de una cuenta compartida, cuando se importa,
+   entonces se añaden a la cuenta que tenga ese nombre. Si la cuenta no existe o el pagador no es de ella, la línea
+   se salta y se avisa con su número y el motivo.
 
 ---
 
