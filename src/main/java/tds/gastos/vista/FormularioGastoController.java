@@ -64,6 +64,8 @@ public class FormularioGastoController {
         controlador = Configuracion.getInstancia().getControladorGastos();
         campos = Map.of("importe", importe, "fecha", fecha, "categoría", categoria, "pagador", pagador);
         Campos.fecha(fecha);
+        Campos.desplegable(categoria);
+        Campos.desplegable(pagador);
         mostrarPagador(false);
         refrescarCategorias();
         limpiar();

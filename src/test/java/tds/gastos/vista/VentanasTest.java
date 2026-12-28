@@ -22,6 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
 import javafx.stage.Window;
 import tds.gastos.App;
@@ -157,6 +159,24 @@ class VentanasTest {
         assertEquals(3, gastos.getFilas().size());
         assertEquals("bolos", gastos.getFilas().get(0).getDescripcion());
         assertEquals("Nuevo gasto", gastos.getFormulario().getTitulo());
+    }
+
+    @Test
+    void elDesplegableVuelveAMostrarSuAyudaAlVaciarse() throws Exception {
+        List<String> textos = enHiloFX(() -> {
+            ComboBox<Categoria> desplegable = new ComboBox<>();
+            desplegable.setPromptText("Elige una");
+            Campos.desplegable(desplegable);
+            new Scene(desplegable);
+            desplegable.applyCss();
+            desplegable.getItems().add(new Categoria("Ocio"));
+
+            desplegable.setValue(new Categoria("Ocio"));
+            String elegida = desplegable.getButtonCell().getText();
+            desplegable.setValue(null);
+            return List.of(elegida, desplegable.getButtonCell().getText());
+        });
+        assertEquals(List.of("Ocio", "Elige una"), textos);
     }
 
     @Test

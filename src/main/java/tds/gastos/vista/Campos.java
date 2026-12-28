@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.util.function.Function;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.util.StringConverter;
@@ -51,6 +53,20 @@ final class Campos {
                 } catch (DatoInvalidoException e) {
                     return null;
                 }
+            }
+        });
+    }
+
+    /**
+     * Al quitar el valor de un desplegable, JavaFX lo deja en blanco. Así vuelve a mostrar su texto
+     * de ayuda ("Elige una").
+     */
+    static <T> void desplegable(ComboBox<T> campo) {
+        campo.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(T item, boolean vacia) {
+                super.updateItem(item, vacia);
+                setText(vacia || item == null ? campo.getPromptText() : item.toString());
             }
         });
     }
