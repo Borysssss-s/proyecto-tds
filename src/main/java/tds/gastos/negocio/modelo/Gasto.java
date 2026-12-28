@@ -86,6 +86,11 @@ public final class Gasto {
 		return descripcion;
 	}
 	
+	/* true si la fecha del gasto está entre desde y hasta, los dos incluidos. */
+	public boolean estaEntre(LocalDate desde, LocalDate hasta) {
+		return !fecha.isBefore(desde) && !fecha.isAfter(hasta);
+	}
+	
 	/*
 	 *  Dos gastos guardados son el mismo si tienen el mismo id, aunque sus datos difieran
 	 *  (por ejemplo, antes y después de modificarlo). Un gasto sin guardar todavía no tiene 

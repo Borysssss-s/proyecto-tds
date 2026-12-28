@@ -78,7 +78,7 @@ classDiagram
     Alerta --> "0..1" Categoria : categoria
     PeriodoAlerta <|.. PeriodoSemanal
     PeriodoAlerta <|.. PeriodoMensual
-    Notificacion --> "1" Alerta : alerta
+    Alerta ..> Notificacion : crea
 ```
 
 ## Servicios y repositorios
@@ -172,6 +172,9 @@ se las pasará al controlador, igual que en el ejemplo del TPV.
     o la extensión). El controlador solo usa `Importador`, así que un formato nuevo no le afecta (RNF-4).
 11. **Singleton.** `Configuracion` (ya en el esqueleto) es el único punto de acceso global. Desde ella se obtienen
     el controlador y los repositorios.
+12. **La notificación no apunta a su alerta.** La alerta la crea (`comprobar` devuelve un
+    `Optional<Notificacion>`), pero la notificación solo guarda fecha, mensaje y si está leída. Por eso en el
+    diagrama hay una dependencia y no una asociación: si se borra la alerta, el historial sigue igual (decisión 8).
 
 ## Pendiente de decidir entre los dos
 

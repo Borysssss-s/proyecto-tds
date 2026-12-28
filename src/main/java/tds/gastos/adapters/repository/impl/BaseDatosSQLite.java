@@ -46,6 +46,24 @@ public class BaseDatosSQLite {
 				descripcion TEXT NOT NULL
 			)""";
 	
+	/* categoria_clave NULL: la alerta cuenta los gastos de todas las categorías. */
+	private static final String TABLA_ALERTA = """
+			CREATE TABLE IF NOT EXISTS alerta (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				limite TEXT NOT NULL,
+				periodo TEXT NOT NULL,
+				categoria_clave TEXT REFERENCES categoria(clave)
+			)""";
+	
+	/* No apunta a la alerta: si se borra la alerta, el historial se conserva (HU-18). */
+	private static final String TABLA_NOTIFICACION = """
+			CREATE TABLE IF NOT EXISTS notificacion (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				fecha TEXT NOT NULL,
+				mensaje TEXT NOT NULL,
+				leida INTEGER NOT NULL
+			)""";
+	
 	private final String url;
 	
 	/* fichero: ruta de la base de datos. Si no existe, se crea. */
@@ -101,6 +119,8 @@ public class BaseDatosSQLite {
 			try (Statement sentencia = conexion.createStatement()) {
 				sentencia.execute(TABLA_CATEGORIA);
 				sentencia.execute(TABLA_GASTO);
+				sentencia.execute(TABLA_ALERTA);
+				sentencia.execute(TABLA_NOTIFICACION);
 			}
 			
 			return null; // No hay resultado que devolver.

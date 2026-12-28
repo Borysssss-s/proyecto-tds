@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 
-<BorderPane prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="tds.gastos.vista.VentanaPrincipalController">
+<BorderPane prefHeight="650.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="tds.gastos.vista.VentanaPrincipalController">
    <top>
       <MenuBar>
          <Menu text="Archivo">
@@ -15,6 +16,14 @@
       </MenuBar>
    </top>
    <center>
-      <Label text="Gestión de Gastos" />
+      <!-- Cada pestaña tiene su propio FXML y su controlador de vista -->
+      <TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE">
+         <Tab fx:id="tabConsulta" text="Consulta">
+            <fx:include fx:id="consulta" source="Consulta.fxml" />
+         </Tab>
+         <Tab fx:id="tabAlertas" text="Alertas y notificaciones">
+            <fx:include fx:id="alertas" source="Alertas.fxml" />
+         </Tab>
+      </TabPane>
    </center>
 </BorderPane>

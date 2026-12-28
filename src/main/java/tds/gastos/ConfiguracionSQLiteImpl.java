@@ -3,8 +3,10 @@ package tds.gastos;
 import java.nio.file.Path;
 
 import tds.gastos.adapters.repository.impl.BaseDatosSQLite;
+import tds.gastos.adapters.repository.impl.AlertaRepositorySQLiteImpl;
 import tds.gastos.adapters.repository.impl.CategoriaRepositorySQLiteImpl;
 import tds.gastos.adapters.repository.impl.GastoRepositorySQLiteImpl;
+import tds.gastos.adapters.repository.impl.NotificacionRepositorySQLiteImpl;
 import tds.gastos.negocio.controladores.ControladorGastos;
 
 /*
@@ -23,7 +25,9 @@ public class ConfiguracionSQLiteImpl extends Configuracion {
     public ConfiguracionSQLiteImpl() {
         BaseDatosSQLite baseDatos = new BaseDatosSQLite(FICHERO_BASE_DATOS);
         this.controlador = new ControladorGastos(new GastoRepositorySQLiteImpl(baseDatos), 
-        										 new CategoriaRepositorySQLiteImpl(baseDatos));
+        										 new CategoriaRepositorySQLiteImpl(baseDatos),
+        										 new AlertaRepositorySQLiteImpl(baseDatos),
+        										 new NotificacionRepositorySQLiteImpl(baseDatos));
     }
 
     @Override

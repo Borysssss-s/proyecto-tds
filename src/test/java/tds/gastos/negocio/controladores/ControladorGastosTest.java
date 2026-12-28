@@ -14,8 +14,10 @@ import org.junit.jupiter.api.function.Executable;
 
 import tds.gastos.adapters.repository.CategoriaRepository;
 import tds.gastos.adapters.repository.GastoRepository;
+import tds.gastos.adapters.repository.impl.AlertaRepositoryMemoryImpl;
 import tds.gastos.adapters.repository.impl.CategoriaRepositoryMemoryImpl;
 import tds.gastos.adapters.repository.impl.GastoRepositoryMemoryImpl;
+import tds.gastos.adapters.repository.impl.NotificacionRepositoryMemoryImpl;
 import tds.gastos.negocio.modelo.Categoria;
 import tds.gastos.negocio.modelo.DatoInvalidoException;
 import tds.gastos.negocio.modelo.Gasto;
@@ -36,7 +38,8 @@ public class ControladorGastosTest {
 	
 	@BeforeEach
 	void preparar() {
-		controlador = new ControladorGastos(new GastoRepositoryMemoryImpl(), new CategoriaRepositoryMemoryImpl());
+		controlador = new ControladorGastos(new GastoRepositoryMemoryImpl(), new CategoriaRepositoryMemoryImpl(),
+				new AlertaRepositoryMemoryImpl(), new NotificacionRepositoryMemoryImpl());
 	}
 
 	private Gasto registrar(String importe, LocalDate fecha, Categoria categoria, String descripcion) {
@@ -59,9 +62,9 @@ public class ControladorGastosTest {
 	void variosControladoresSobreLosMismosRepositoriosNoDuplicanLasPredefinidas() {
 		GastoRepository gastos = new GastoRepositoryMemoryImpl();
 		CategoriaRepository categorias = new CategoriaRepositoryMemoryImpl();
-		new ControladorGastos(gastos, categorias);
+		new ControladorGastos(gastos, categorias, new AlertaRepositoryMemoryImpl(), new NotificacionRepositoryMemoryImpl());
 
-		ControladorGastos segundo = new ControladorGastos(gastos, categorias);
+		ControladorGastos segundo = new ControladorGastos(gastos, categorias, new AlertaRepositoryMemoryImpl(), new NotificacionRepositoryMemoryImpl());
 
 		assertEquals(Categoria.getPredefinidas().size(), segundo.getCategorias().size());
 	}

@@ -5,16 +5,27 @@ import static com.google.common.base.Preconditions.checkNotNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
+import tds.gastos.adapters.repository.AlertaRepository;
 import tds.gastos.adapters.repository.CategoriaRepository;
 import tds.gastos.adapters.repository.GastoRepository;
+import tds.gastos.adapters.repository.NotificacionRepository;
+import tds.gastos.negocio.modelo.Alerta;
 import tds.gastos.negocio.modelo.Categoria;
 import tds.gastos.negocio.modelo.DatoInvalidoException;
 import tds.gastos.negocio.modelo.Gasto;
+import tds.gastos.negocio.modelo.Notificacion;
+import tds.gastos.negocio.modelo.PeriodoAlerta;
+import tds.gastos.negocio.modelo.ResumenGastos;
 
 /*
  *  Controlador de la aplicación: recibe las operaciones de negocio (una por historia de usuario) de la ventana
@@ -35,10 +46,15 @@ public class ControladorGastos {
 	
 	private final GastoRepository repositorioGastos;
 	private final CategoriaRepository repositorioCategorias;
+	private final AlertaRepository repositorioAlertas;
+	private final NotificacionRepository repositorioNotificaciones;
 	
-	public ControladorGastos(GastoRepository repositorioGastos, CategoriaRepository repositorioCategorias) {
+	public ControladorGastos(GastoRepository repositorioGastos, CategoriaRepository repositorioCategorias,
+			AlertaRepository repositorioAlertas, NotificacionRepository repositorioNotificaciones) {
 		this.repositorioGastos = checkNotNull(repositorioGastos);
 		this.repositorioCategorias = checkNotNull(repositorioCategorias);
+		this.repositorioAlertas = checkNotNull(repositorioAlertas);
+		this.repositorioNotificaciones = checkNotNull(repositorioNotificaciones);
 		
 		/* Las categorías predefinidas están disponibles desde el primer arranque. */
 		Categoria.getPredefinidas().forEach(repositorioCategorias::addCategoria);
@@ -47,11 +63,14 @@ public class ControladorGastos {
 	/*
 	 *  HU-01. Si algún dato es incorrecto o la categoría no existe, lanza DatoInvalidoException con el
 	 *  campo que falla y no guarda nada. Si no, el gasto queda guardado y se devuelve con su id.
+	 *  Después se comprueban las alertas: los avisos que salgan quedan sin leer en el historial (HU-16).
 	 */
 	public Gasto registrarGasto(BigDecimal importe, LocalDate fecha, Categoria categoria, String descripcion) {
 		Gasto gasto = new Gasto(importe, fecha, categoria, descripcion);
 		comprobarExistenciaCategoria(categoria);
-		return repositorioGastos.addGasto(gasto);
+		Gasto guardado = repositorioGastos.addGasto(gasto);
+		comprobarAlertas(guardado);
+		return guardado;
 	}
 	
 	/*
@@ -123,6 +142,67 @@ public class ControladorGastos {
 	
 	public List<Categoria> getCategorias() {
 		return repositorioCategorias.getCategorias();
+	}
+	
+	/* Datos de las gráficas de barras y circular (HU-08 y HU-09). */
+	public Map<Categoria, BigDecimal> getTotalPorCategoria(Predicate<Gasto> filtro) {
+		return ResumenGastos.totalPorCategoria(getGastos(filtro));
+	}
+	
+	/* Gastos de un mes agrupados por día, para el calendario (HU-10). Solo salen los días con gastos. */
+	public SortedMap<LocalDate, List<Gasto>> getGastosPorDia(Predicate<Gasto> filtro, YearMonth mes) {
+		return getGastos(filtro).stream()
+								.filter(g -> YearMonth.from(g.getFecha()).equals(mes))
+								.collect(Collectors.groupingBy(Gasto::getFecha, TreeMap::new, Collectors.toList()));
+	}
+	
+	/*
+	 *  HU-15. categoria es la vigilada, o null para todas. Si la categoría no existe lanza DatoInvalidoException,
+	 *  y si el límite no es positivo, IllegalArgumentException.
+	 */
+	public Alerta crearAlerta(BigDecimal limite, PeriodoAlerta periodo, Categoria categoria) {
+		Alerta alerta = new Alerta(limite, periodo, categoria);
+		if (categoria != null) {
+			comprobarExistenciaCategoria(categoria);
+		}
+		
+		repositorioAlertas.addAlerta(alerta);
+		return alerta;
+	}
+	
+	/* HU-18. Las notificaciones que ya generó se quedan en el historial. */
+	public void borrarAlerta(Alerta alerta) {
+		repositorioAlertas.removeAlerta(alerta.getId());
+	}
+	
+	public List<Alerta> getAlertas() {
+		return repositorioAlertas.getAlertas();
+	}
+	
+	/* HU-17. Historial completo, de la más reciente a la más antigua. */
+	public List<Notificacion> getNotificaciones() {
+		return repositorioNotificaciones.getNotificaciones();
+	}
+	
+	public long getNumeroNoLeidas() {
+		return getNotificaciones().stream().filter(n -> !n.isLeida()).count();
+	}
+	
+	/* HU-17. Al abrir una notificación queda como leída. */
+	public void marcarLeida(Notificacion notificacion) {
+		if (!notificacion.isLeida()) {
+			notificacion.marcarLeida();
+			repositorioNotificaciones.updateNotificacion(notificacion);
+		}
+	}
+	
+	/* HU-16. Guarda una notificación por cada alerta cuyo límite se supera con el gasto recién guardado. */
+	private void comprobarAlertas(Gasto nuevo) {
+		List<Gasto> gastos = repositorioGastos.getGastos();
+		repositorioAlertas.getAlertas().stream()
+									   .map(alerta -> alerta.comprobar(gastos, nuevo))
+									   .flatMap(Optional::stream)
+									   .forEach(repositorioNotificaciones::addNotificacion);
 	}
 	
 	private void comprobarExistenciaCategoria(Categoria categoria) {
