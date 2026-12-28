@@ -15,29 +15,29 @@
 <HBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="tds.gastos.vista.AlertasController">
    <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0" /></padding>
    <VBox spacing="8.0" prefWidth="420.0">
-      <Label text="Nueva alerta" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+      <Label text="Nueva alerta" styleClass="titulo" />
       <GridPane hgap="8.0" vgap="6.0">
          <columnConstraints>
             <ColumnConstraints minWidth="80.0" />
             <ColumnConstraints minWidth="220.0" />
          </columnConstraints>
-         <Label text="Límite (€)" GridPane.rowIndex="0" GridPane.columnIndex="0" />
-         <TextField fx:id="campoLimite" promptText="por ejemplo, 100 o 49,90" GridPane.rowIndex="0" GridPane.columnIndex="1" />
-         <Label text="Periodo" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+         <Label styleClass="etiqueta" text="Límite (€)" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+         <TextField fx:id="campoLimite" onAction="#crearAlerta" promptText="por ejemplo, 100 o 49,90" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+         <Label styleClass="etiqueta" text="Periodo" GridPane.rowIndex="1" GridPane.columnIndex="0" />
          <ComboBox fx:id="comboPeriodo" maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="1" />
-         <Label text="Categoría" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+         <Label styleClass="etiqueta" text="Categoría" GridPane.rowIndex="2" GridPane.columnIndex="0" />
          <ComboBox fx:id="comboCategoria" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1" />
       </GridPane>
-      <Button defaultButton="true" onAction="#crearAlerta" text="Crear alerta" />
-      <Label fx:id="error" style="-fx-text-fill: #b00020;" wrapText="true" />
-      <Label text="Alertas activas" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+      <Button onAction="#crearAlerta" styleClass="principal" text="Crear alerta" />
+      <Label fx:id="error" styleClass="error" wrapText="true" />
+      <Label text="Alertas activas" styleClass="titulo" />
       <ListView fx:id="listaAlertas" VBox.vgrow="ALWAYS" />
-      <Button onAction="#borrarAlerta" text="Borrar la alerta elegida" />
+      <Button onAction="#borrarAlerta" styleClass="peligro" text="Borrar la alerta elegida" />
    </VBox>
    <VBox spacing="8.0" HBox.hgrow="ALWAYS">
-      <Label text="Historial de notificaciones" style="-fx-font-weight: bold; -fx-font-size: 14;" />
+      <Label text="Historial de notificaciones" styleClass="titulo" />
       <Label fx:id="noLeidas" />
       <ListView fx:id="listaNotificaciones" VBox.vgrow="ALWAYS" />
-      <Label text="Las no leídas salen en negrita. Al pulsar una, queda leída." style="-fx-text-fill: gray;" wrapText="true" />
+      <Label text="Las no leídas salen en negrita. Al pulsar una, queda leída." styleClass="ayuda" wrapText="true" />
    </VBox>
 </HBox>

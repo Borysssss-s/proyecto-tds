@@ -6,12 +6,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -19,7 +17,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.PieChart;
@@ -35,10 +32,11 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Insets;
 import tds.gastos.Configuracion;
 import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.DatoInvalidoException;
 import tds.gastos.negocio.modelo.FiltroGastos;
+import tds.gastos.negocio.modelo.Formato;
 import tds.gastos.negocio.modelo.Gasto;
 import tds.gastos.negocio.controladores.ControladorGastos;
 
@@ -48,12 +46,10 @@ import tds.gastos.negocio.controladores.ControladorGastos;
  * La vista no calcula nada: arma el filtro con {@link FiltroGastos} y le pide los datos al
  * controlador. El mismo filtro se aplica a la tabla, a las dos gráficas y al calendario.
  */
-public class ConsultaController {
+public class ConsultaController implements Pestana {
 
-    private static final Locale ES = Locale.forLanguageTag("es-ES");
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Comparator<Map.Entry<Categoria, BigDecimal>> POR_NOMBRE =
-            Comparator.comparing(e -> e.getKey().getNombre().toLowerCase(ES));
+            Comparator.comparing(e -> e.getKey().getNombre().toLowerCase(Formato.ES));
 
     @FXML
     private ListView<Month> listaMeses;
@@ -68,13 +64,13 @@ public class ConsultaController {
     @FXML
     private TableView<Gasto> tabla;
     @FXML
-    private TableColumn<Gasto, String> colFecha;
+    private TableColumn<Gasto, LocalDate> colFecha;
     @FXML
     private TableColumn<Gasto, String> colDescripcion;
     @FXML
     private TableColumn<Gasto, String> colCategoria;
     @FXML
-    private TableColumn<Gasto, String> colImporte;
+    private TableColumn<Gasto, BigDecimal> colImporte;
     @FXML
     private Label total;
     @FXML
@@ -97,15 +93,17 @@ public class ConsultaController {
 
         listaMeses.getItems().setAll(Month.values());
         listaMeses.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-        listaMeses.setCellFactory(l -> celda(m -> m.getDisplayName(TextStyle.FULL_STANDALONE, ES)));
+        listaMeses.setCellFactory(l -> celda(m -> m.getDisplayName(TextStyle.FULL_STANDALONE, Formato.ES)));
         listaCategorias.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         listaCategorias.setCellFactory(l -> celda(Categoria::getNombre));
 
-        colFecha.setCellValueFactory(c -> texto(c.getValue().getFecha().format(FECHA)));
-        colDescripcion.setCellValueFactory(c -> texto(c.getValue().getDescripcion()));
-        colCategoria.setCellValueFactory(c -> texto(c.getValue().getCategoria().getNombre()));
-        colImporte.setCellValueFactory(c -> texto(c.getValue().getImporte() + " €"));
-        tabla.setPlaceholder(new Label("Todavía no hay gastos."));
+        Campos.fecha(desde);
+        Campos.fecha(hasta);
+        Campos.columna(colFecha, Gasto::getFecha, Formato::fecha);
+        Campos.columna(colDescripcion, Gasto::getDescripcion, Function.identity());
+        Campos.columna(colCategoria, g -> g.getCategoria().getNombre(), Function.identity());
+        Campos.columna(colImporte, Gasto::getImporte, Formato::euros);
+        tabla.setPlaceholder(new Label("No hay gastos que mostrar."));
 
         for (int i = 0; i < 7; i++) {
             ColumnConstraints columna = new ColumnConstraints();
@@ -116,7 +114,8 @@ public class ConsultaController {
         refrescar();
     }
 
-    /** Vuelve a leer los datos con el filtro aplicado. Lo llama la ventana principal al entrar en la pestaña. */
+    /** Vuelve a leer los datos con el filtro que esté aplicado. */
+    @Override
     public void refrescar() {
         List<Categoria> elegidas = List.copyOf(seleccion(listaCategorias));
         listaCategorias.getItems().setAll(controlador.getCategorias());
@@ -143,7 +142,7 @@ public class ConsultaController {
             LocalDate fin = hasta.getValue() == null ? LocalDate.MAX : hasta.getValue();
             try {
                 filtros.add(FiltroGastos.porIntervalo(inicio, fin));
-            } catch (IllegalArgumentException e) {
+            } catch (DatoInvalidoException e) {
                 error.setText(e.getMessage()); // HU-12: se avisa y no se filtra
                 return;
             }
@@ -182,7 +181,7 @@ public class ConsultaController {
         List<Gasto> gastos = controlador.getGastos(filtroActual);
         BigDecimal suma = controlador.getTotal(gastos);
         tabla.getItems().setAll(gastos);
-        total.setText("Total: " + suma + " €   (" + gastos.size() + (gastos.size() == 1 ? " gasto)" : " gastos)"));
+        total.setText("Total: " + Formato.euros(suma) + "   (" + gastos.size() + (gastos.size() == 1 ? " gasto)" : " gastos)"));
 
         List<Map.Entry<Categoria, BigDecimal>> porCategoria = controlador.getTotalPorCategoria(filtroActual)
                 .entrySet().stream().sorted(POR_NOMBRE).toList();
@@ -193,7 +192,7 @@ public class ConsultaController {
         graficaBarras.getData().add(serie);
 
         graficaCircular.getData().setAll(porCategoria.stream()
-                .map(e -> new PieChart.Data(e.getKey().getNombre() + " (" + porcentaje(e.getValue(), suma) + " %)",
+                .map(e -> new PieChart.Data(e.getKey().getNombre() + " (" + Formato.numero(porcentaje(e.getValue(), suma)) + " %)",
                         e.getValue().doubleValue()))
                 .toList());
 
@@ -209,14 +208,14 @@ public class ConsultaController {
         Map<LocalDate, List<Gasto>> porDia = controlador.getGastosPorDia(filtroActual, mesCalendario);
         BigDecimal totalMes = porDia.values().stream().flatMap(List::stream)
                 .map(Gasto::getImporte).reduce(BigDecimal.ZERO, BigDecimal::add);
-        String mes = mesCalendario.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, ES);
-        tituloMes.setText(mes.substring(0, 1).toUpperCase(ES) + mes.substring(1) + " " + mesCalendario.getYear()
-                + "   ·   " + totalMes + " €");
+        String mes = mesCalendario.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Formato.ES);
+        tituloMes.setText(mes.substring(0, 1).toUpperCase(Formato.ES) + mes.substring(1) + " " + mesCalendario.getYear()
+                + "   ·   " + Formato.euros(totalMes));
 
         calendario.getChildren().clear();
         for (DayOfWeek dia : DayOfWeek.values()) {
-            Label cabecera = new Label(dia.getDisplayName(TextStyle.FULL_STANDALONE, ES));
-            cabecera.setStyle("-fx-font-weight: bold;");
+            Label cabecera = new Label(dia.getDisplayName(TextStyle.FULL_STANDALONE, Formato.ES));
+            cabecera.getStyleClass().add("etiqueta");
             calendario.add(cabecera, dia.getValue() - 1, 0);
         }
 
@@ -224,19 +223,19 @@ public class ConsultaController {
         for (int d = 1; d <= mesCalendario.lengthOfMonth(); d++) {
             List<Gasto> delDia = porDia.getOrDefault(mesCalendario.atDay(d), List.of());
             VBox casilla = new VBox(2);
-            casilla.setMinHeight(80);
-            casilla.setPadding(new Insets(4));
-            casilla.setStyle("-fx-border-color: #d0d0d0; -fx-background-color: "
-                    + (delDia.isEmpty() ? "white;" : "#fff4e5;"));
+            casilla.getStyleClass().add("dia");
+            if (!delDia.isEmpty()) {
+                casilla.getStyleClass().add("dia-con-gastos");
+            }
             Label numero = new Label(String.valueOf(d));
-            numero.setStyle("-fx-font-weight: bold;");
+            numero.getStyleClass().add("etiqueta");
             casilla.getChildren().add(numero);
             for (Gasto g : delDia) {
                 String descripcion = g.getDescripcion().isBlank() ? g.getCategoria().getNombre() : g.getDescripcion();
-                Label linea = new Label(descripcion + "  " + g.getImporte() + " €");
-                linea.setStyle("-fx-font-size: 11;");
+                Label linea = new Label(descripcion + "  " + Formato.euros(g.getImporte()));
+                linea.getStyleClass().add("gasto-del-dia");
                 linea.setWrapText(true);
-                linea.setTooltip(new Tooltip(g.getCategoria().getNombre() + ": " + descripcion + ", " + g.getImporte() + " €"));
+                linea.setTooltip(new Tooltip(g.getCategoria().getNombre() + ": " + descripcion + ", " + Formato.euros(g.getImporte())));
                 casilla.getChildren().add(linea);
             }
             int posicion = hueco + d - 1;
@@ -254,10 +253,6 @@ public class ConsultaController {
                 .collect(Collectors.toSet());
     }
 
-    private static ReadOnlyStringWrapper texto(String valor) {
-        return new ReadOnlyStringWrapper(valor);
-    }
-
     private static <T> ListCell<T> celda(Function<T, String> comoTexto) {
         return new ListCell<>() {
             @Override
@@ -268,7 +263,20 @@ public class ConsultaController {
         };
     }
 
-    // Para la prueba de las ventanas
+    // Para la prueba de las ventanas: elige los filtros y pulsa Aplicar
+    void elegirYAplicar(List<Month> meses, List<Categoria> categorias, LocalDate inicio, LocalDate fin) {
+        limpiarFiltros();
+        meses.forEach(listaMeses.getSelectionModel()::select);
+        categorias.forEach(listaCategorias.getSelectionModel()::select);
+        desde.setValue(inicio);
+        hasta.setValue(fin);
+        aplicarFiltros();
+    }
+
+    String getError() {
+        return error.getText();
+    }
+
     List<Gasto> getFilasTabla() {
         return List.copyOf(tabla.getItems());
     }

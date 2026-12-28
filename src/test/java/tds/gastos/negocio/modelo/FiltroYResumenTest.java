@@ -51,7 +51,7 @@ class FiltroYResumenTest {
 
     @Test
     void unIntervaloAlReves() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DatoInvalidoException.class,
                 () -> FiltroGastos.porIntervalo(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 7, 1)));
     }
 

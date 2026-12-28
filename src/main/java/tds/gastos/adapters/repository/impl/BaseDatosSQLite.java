@@ -5,9 +5,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+import tds.gastos.adapters.repository.Transaccion;
 import tds.gastos.adapters.repository.exceptions.ErrorPersistenciaException;
 
 /*
@@ -16,7 +19,7 @@ import tds.gastos.adapters.repository.exceptions.ErrorPersistenciaException;
  *  Se abre una conexión por operación. Con un fichero local es barato y evita conexiones largas que
  *  bloqueen la base de datos mientras la usan a la vez la ventana y la línea de comandos (HU-06).
  */
-public class BaseDatosSQLite {
+public class BaseDatosSQLite implements Transaccion {
 	
 	/* Una operación contra la base de datos. ejecutar se encarga de abrir y cerrar la conexión. */
 	@FunctionalInterface
@@ -64,7 +67,40 @@ public class BaseDatosSQLite {
 				leida INTEGER NOT NULL
 			)""";
 	
+	private static final String TABLA_CUENTA = """
+			CREATE TABLE IF NOT EXISTS cuenta (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				nombre TEXT NOT NULL,
+				clave TEXT NOT NULL UNIQUE
+			)""";
+	
+	/* porcentaje NULL: la cuenta se reparte a partes iguales. */
+	private static final String TABLA_CUENTA_PERSONA = """
+			CREATE TABLE IF NOT EXISTS cuenta_persona (
+				cuenta_id INTEGER NOT NULL REFERENCES cuenta(id),
+				posicion INTEGER NOT NULL,
+				nombre TEXT NOT NULL,
+				porcentaje TEXT,
+				PRIMARY KEY (cuenta_id, nombre)
+			)""";
+	
+	/* La clave foránea doble impide guardar un gasto pagado por alguien que no es de la cuenta. */
+	private static final String TABLA_GASTO_COMPARTIDO = """
+			CREATE TABLE IF NOT EXISTS gasto_compartido (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				cuenta_id INTEGER NOT NULL,
+				importe TEXT NOT NULL,
+				fecha TEXT NOT NULL,
+				categoria_clave TEXT NOT NULL REFERENCES categoria(clave),
+				descripcion TEXT NOT NULL,
+				pagador TEXT NOT NULL,
+				FOREIGN KEY (cuenta_id, pagador) REFERENCES cuenta_persona(cuenta_id, nombre)
+			)""";
+	
 	private final String url;
+	
+	/* Conexión de la transacción que está abierta en este hilo, o null si no hay ninguna. */
+	private final ThreadLocal<Connection> transaccionAbierta = new ThreadLocal<>();
 	
 	/* fichero: ruta de la base de datos. Si no existe, se crea. */
 	public BaseDatosSQLite(Path fichero) {
@@ -83,13 +119,64 @@ public class BaseDatosSQLite {
 	
 	/*  Abre una conexión, ejecuta la operación y la cierra. Cualquier SQLException se convierte en
 	 *  ErrorPersistenciaException con el mensaje indicado.
+	 *  Si hay una transacción abierta usa su conexión, y la cierra la transacción cuando acabe.
 	 */
 	<T> T ejecutar(String errorSiFalla, Operacion<T> operacion) {
-		try (Connection conexion = abrirConexion()) {
-			return operacion.ejecutar(conexion);
+		Connection deLaTransaccion = transaccionAbierta.get();
+		
+		try {
+			if (deLaTransaccion != null) {
+				return operacion.ejecutar(deLaTransaccion);
+			}
+			
+			try (Connection conexion = abrirConexion()) {
+				return operacion.ejecutar(conexion);
+			}
 			
 		} catch (SQLException e) {
 			throw new ErrorPersistenciaException(errorSiFalla, e);
+		}
+	}
+	
+	/*  Todas las operaciones de los repositorios que se hagan dentro van en la misma transacción JDBC:
+	 *  si algo falla, rollback. Dentro de otra transacción, se une a ella.
+	 */
+	@Override
+	public void ejecutarTodoONada(Runnable operaciones) {
+		if (transaccionAbierta.get() != null) {
+			operaciones.run();
+			return;
+		}
+		
+		try (Connection conexion = abrirConexion()) {
+			conexion.setAutoCommit(false);
+			transaccionAbierta.set(conexion);
+			
+			try {
+				operaciones.run();
+				conexion.commit();
+				
+			} catch (RuntimeException | SQLException e) {
+				conexion.rollback();
+				throw e;
+				
+			} finally {
+				transaccionAbierta.remove();
+			}
+			
+		} catch (SQLException e) {
+			throw new ErrorPersistenciaException("No se pudieron guardar los cambios", e);
+		}
+	}
+	
+	/* Id que la base de datos ha asignado a la fila que se acaba de insertar con esa sentencia. */
+	static long leerIdGenerado(PreparedStatement sentencia) throws SQLException {
+		try (ResultSet claves = sentencia.getGeneratedKeys()) {
+			if (!claves.next()) {
+				throw new SQLException("La base de datos no ha devuelto el id");
+			}
+			
+			return claves.getLong(1);
 		}
 	}
 	
@@ -121,6 +208,9 @@ public class BaseDatosSQLite {
 				sentencia.execute(TABLA_GASTO);
 				sentencia.execute(TABLA_ALERTA);
 				sentencia.execute(TABLA_NOTIFICACION);
+				sentencia.execute(TABLA_CUENTA);
+				sentencia.execute(TABLA_CUENTA_PERSONA);
+				sentencia.execute(TABLA_GASTO_COMPARTIDO);
 			}
 			
 			return null; // No hay resultado que devolver.

@@ -22,22 +22,22 @@
 <!-- HU-07 a HU-14: los filtros se aplican a la tabla y a las dos gráficas -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="tds.gastos.vista.ConsultaController">
    <left>
-      <VBox spacing="6.0" prefWidth="220.0">
+      <VBox spacing="6.0" minWidth="260.0" prefWidth="260.0">
          <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0" /></padding>
-         <Label text="Meses" style="-fx-font-weight: bold;" />
+         <Label text="Meses" styleClass="etiqueta" />
          <ListView fx:id="listaMeses" prefHeight="150.0" />
-         <Label text="Categorías" style="-fx-font-weight: bold;" />
+         <Label text="Categorías" styleClass="etiqueta" />
          <ListView fx:id="listaCategorias" prefHeight="130.0" />
-         <Label text="Desde" style="-fx-font-weight: bold;" />
-         <DatePicker fx:id="desde" promptText="dd/mm/aaaa" />
-         <Label text="Hasta" style="-fx-font-weight: bold;" />
-         <DatePicker fx:id="hasta" promptText="dd/mm/aaaa" />
+         <Label text="Desde" styleClass="etiqueta" />
+         <DatePicker fx:id="desde" maxWidth="Infinity" />
+         <Label text="Hasta" styleClass="etiqueta" />
+         <DatePicker fx:id="hasta" maxWidth="Infinity" />
          <HBox spacing="6.0">
-            <Button defaultButton="true" onAction="#aplicarFiltros" text="Aplicar filtros" />
+            <Button onAction="#aplicarFiltros" styleClass="principal" text="Aplicar filtros" />
             <Button onAction="#limpiarFiltros" text="Limpiar filtros" />
          </HBox>
-         <Label fx:id="error" style="-fx-text-fill: #b00020;" wrapText="true" />
-         <Label text="Ctrl + clic para elegir varios." style="-fx-text-fill: gray;" wrapText="true" />
+         <Label fx:id="error" styleClass="error" wrapText="true" />
+         <Label text="Ctrl + clic para elegir varios." styleClass="ayuda" wrapText="true" />
       </VBox>
    </left>
    <center>
@@ -46,14 +46,15 @@
             <VBox spacing="6.0">
                <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0" /></padding>
                <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+                  <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" /></columnResizePolicy>
                   <columns>
                      <TableColumn fx:id="colFecha" prefWidth="100.0" text="Fecha" />
                      <TableColumn fx:id="colDescripcion" prefWidth="300.0" text="Descripción" />
                      <TableColumn fx:id="colCategoria" prefWidth="150.0" text="Categoría" />
-                     <TableColumn fx:id="colImporte" prefWidth="100.0" text="Importe" style="-fx-alignment: CENTER-RIGHT;" />
+                     <TableColumn fx:id="colImporte" prefWidth="100.0" text="Importe" styleClass="importe" />
                   </columns>
                </TableView>
-               <Label fx:id="total" style="-fx-font-weight: bold;" />
+               <Label fx:id="total" styleClass="total" />
             </VBox>
          </Tab>
          <Tab text="Barras">
@@ -72,7 +73,7 @@
                   <HBox alignment="CENTER_LEFT" spacing="10.0">
                      <padding><Insets top="10.0" right="10.0" bottom="6.0" left="10.0" /></padding>
                      <Button onAction="#mesAnterior" text="&lt; Anterior" />
-                     <Label fx:id="tituloMes" style="-fx-font-size: 16; -fx-font-weight: bold;" />
+                     <Label fx:id="tituloMes" styleClass="titulo" />
                      <Button onAction="#mesSiguiente" text="Siguiente &gt;" />
                   </HBox>
                </top>

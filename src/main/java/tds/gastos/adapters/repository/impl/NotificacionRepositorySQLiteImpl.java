@@ -2,7 +2,6 @@ package tds.gastos.adapters.repository.impl;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -36,12 +35,7 @@ public class NotificacionRepositorySQLiteImpl implements NotificacionRepository 
                 sentencia.setString(2, notificacion.getMensaje());
                 sentencia.setBoolean(3, notificacion.isLeida());
                 sentencia.executeUpdate();
-                try (ResultSet claves = sentencia.getGeneratedKeys()) {
-                    if (!claves.next()) {
-                        throw new SQLException("La base de datos no ha devuelto el id de la notificación");
-                    }
-                    return claves.getLong(1);
-                }
+                return BaseDatosSQLite.leerIdGenerado(sentencia);
             }
         });
         notificacion.setId(id);

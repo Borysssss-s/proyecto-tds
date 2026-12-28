@@ -34,13 +34,13 @@ public final class FiltroGastos {
     /**
      * Gastos entre dos fechas, las dos incluidas.
      *
-     * @throws IllegalArgumentException si {@code desde} es posterior a {@code hasta}
+     * @throws DatoInvalidoException si {@code desde} es posterior a {@code hasta}
      */
     public static Predicate<Gasto> porIntervalo(LocalDate desde, LocalDate hasta) {
         Objects.requireNonNull(desde, "Falta la fecha de inicio");
         Objects.requireNonNull(hasta, "Falta la fecha de fin");
         if (desde.isAfter(hasta)) {
-            throw new IllegalArgumentException("La fecha de inicio es posterior a la de fin");
+            throw new DatoInvalidoException("fecha", "La fecha de inicio es posterior a la de fin");
         }
         return g -> g.estaEntre(desde, hasta);
     }

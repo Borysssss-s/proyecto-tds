@@ -1,6 +1,5 @@
 package tds.gastos.vista;
 
-import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Stream;
@@ -13,15 +12,19 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 import tds.gastos.Configuracion;
+import tds.gastos.negocio.controladores.ControladorAlertas;
+import tds.gastos.negocio.controladores.ControladorGastos;
 import tds.gastos.negocio.modelo.Alerta;
 import tds.gastos.negocio.modelo.Categoria;
+import tds.gastos.negocio.modelo.DatoInvalidoException;
+import tds.gastos.negocio.modelo.Formato;
 import tds.gastos.negocio.modelo.Notificacion;
 import tds.gastos.negocio.modelo.PeriodoAlerta;
-import tds.gastos.negocio.controladores.ControladorGastos;
 
 /** Pestaña de alertas e historial de notificaciones (HU-15 a HU-18). */
-public class AlertasController {
+public class AlertasController implements Pestana {
 
+    private static final String NO_LEIDA = "no-leida";
     private static final String TODAS = "Todas las categorías";
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -40,11 +43,14 @@ public class AlertasController {
     @FXML
     private Label noLeidas;
 
-    private ControladorGastos controlador;
+    private ControladorAlertas controlador;
+    private ControladorGastos controladorGastos;
+    private Runnable alCambiarAvisos = () -> { };
 
     @FXML
     private void initialize() {
-        controlador = Configuracion.getInstancia().getControladorGastos();
+        controlador = Configuracion.getInstancia().getControladorAlertas();
+        controladorGastos = Configuracion.getInstancia().getControladorGastos();
 
         // Las estrategias de periodo van directamente en el desplegable
         comboPeriodo.getItems().setAll(PeriodoAlerta.disponibles());
@@ -66,7 +72,10 @@ public class AlertasController {
             protected void updateItem(Notificacion n, boolean vacia) {
                 super.updateItem(n, vacia);
                 setText(vacia || n == null ? null : n.getFecha().format(FECHA_HORA) + "   " + n.getMensaje());
-                setStyle(vacia || n == null || n.isLeida() ? "" : "-fx-font-weight: bold;");
+                getStyleClass().removeAll(NO_LEIDA);
+                if (!vacia && n != null && !n.isLeida()) {
+                    getStyleClass().add(NO_LEIDA);
+                }
             }
 
             {
@@ -86,11 +95,12 @@ public class AlertasController {
         refrescar();
     }
 
-    /** Vuelve a leer alertas, categorías y avisos. Lo llama la ventana principal al entrar en la pestaña. */
+    /** Vuelve a leer alertas, categorías y avisos. */
+    @Override
     public void refrescar() {
         String categoriaElegida = comboCategoria.getValue();
         comboCategoria.getItems().setAll(Stream.concat(Stream.of(TODAS),
-                controlador.getCategorias().stream().map(Categoria::getNombre)).toList());
+                controladorGastos.getCategorias().stream().map(Categoria::getNombre)).toList());
         comboCategoria.setValue(categoriaElegida == null ? TODAS : categoriaElegida);
 
         listaAlertas.getItems().setAll(controlador.getAlertas());
@@ -98,22 +108,20 @@ public class AlertasController {
         actualizarNoLeidas();
     }
 
+    /** Lo que hay que hacer cuando cambia el número de avisos sin leer (la ventana principal pone el total). */
+    void setAlCambiarAvisos(Runnable accion) {
+        alCambiarAvisos = accion;
+    }
+
     @FXML
     private void crearAlerta() {
         error.setText("");
-        BigDecimal limite;
-        try {
-            limite = new BigDecimal(campoLimite.getText().trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
-            error.setText("Escribe el límite como un número, por ejemplo 100 o 49,90.");
-            return;
-        }
         String nombre = comboCategoria.getValue();
         Categoria categoria = nombre == null || TODAS.equals(nombre) ? null : new Categoria(nombre);
         try {
-            controlador.crearAlerta(limite, comboPeriodo.getValue(), categoria);
-        } catch (IllegalArgumentException | NullPointerException e) {
-            error.setText(e.getMessage()); // HU-15: límite no positivo o falta el periodo
+            controlador.crearAlerta(Formato.leerImporte(campoLimite.getText()), comboPeriodo.getValue(), categoria);
+        } catch (DatoInvalidoException e) {
+            error.setText(e.getMessage()); // HU-15: el límite no es un número positivo
             return;
         }
         campoLimite.clear();
@@ -134,6 +142,7 @@ public class AlertasController {
 
     private void actualizarNoLeidas() {
         long n = controlador.getNumeroNoLeidas();
+        alCambiarAvisos.run();
         noLeidas.setText(n == 0 ? "No hay notificaciones sin leer." : "Sin leer: " + n);
     }
 
